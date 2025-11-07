@@ -1,13 +1,17 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-import axios from "axios";
+import { useState } from "react";
+import { useAuth } from "../hooks/useAuth";
+import { Input, Button, Select, Layout } from "../components/common";
+import { ROUTES } from "../constants/routes";
 
-const API_ENDPOINT_PORT = process.env.REACT_APP_API_ENDPOINT_PORT ?? "443";
-const API_ENDPOINT_PROTOCOL = process.env.REACT_APP_API_ENDPOINT_PROTOCOL ?? "https";
-const API_HOSTNAME = process.env.REACT_APP_API_HOSTNAME ?? window.location.hostname;
+const GENDER_OPTIONS = [
+  { value: "남", label: "남" },
+  { value: "여", label: "여" },
+];
 
 export const SignupPage = () => {
   const navigate = useNavigate();
+  const { signup } = useAuth();
 
   const [form, setForm] = useState({
     email: "",
@@ -18,122 +22,96 @@ export const SignupPage = () => {
     gender: ""
   });
 
-  const baseURL = `${API_ENDPOINT_PROTOCOL}://${API_HOSTNAME}:${API_ENDPOINT_PORT}`;
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async () => {
+  const validateForm = () => {
     const { email, password, passwordConfirm, name, group, gender } = form;
 
     if (!email || !password || !passwordConfirm || !name || !group || !gender) {
       alert("모든 필드를 입력해주세요.");
-      return;
+      return false;
     }
     if (password !== passwordConfirm) {
       alert("비밀번호와 비밀번호 확인이 일치하지 않습니다.");
-      return;
+      return false;
     }
+    return true;
+  };
 
-    try {
-      await axios.post(`${baseURL}/auth/user`, {
-        email,
-        password,
-        name,
-        group,
-        gender,
-        point: 0
-      });
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
+
+    const { email, password, name, group, gender } = form;
+    const result = await signup({ email, password, name, group, gender });
+
+    if (result.success) {
       alert("회원가입이 완료되었습니다!");
-      navigate("/");
-    } catch (error) {
-      console.error("회원가입 실패:", error);
-      alert("회원가입 중 오류가 발생했습니다.");
+      navigate(ROUTES.LOGIN);
+    } else {
+      alert(result.error || "회원가입 중 오류가 발생했습니다.");
     }
   };
 
   return (
-    <div className="App">
-      <div className="App-body">
-        <div className='common-label'>아이디</div>
-        <div className="nes-field common-input">
-          <input
-            type="text"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            className="nes-input common-input-box"
-          />
-        </div>
+    <Layout>
+      <Input
+        label="아이디"
+        type="text"
+        name="email"
+        value={form.email}
+        onChange={handleChange}
+      />
 
-        <div className='common-label'>비밀번호</div>
-        <div className="nes-field common-input">
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            className="nes-input common-input-box"
-          />
-        </div>
+      <Input
+        label="비밀번호"
+        type="password"
+        name="password"
+        value={form.password}
+        onChange={handleChange}
+      />
 
-        <div className='common-label'>비밀번호 확인</div>
-        <div className="nes-field common-input">
-          <input
-            type="password"
-            name="passwordConfirm"
-            value={form.passwordConfirm}
-            onChange={handleChange}
-            className="nes-input common-input-box"
-          />
-        </div>
+      <Input
+        label="비밀번호 확인"
+        type="password"
+        name="passwordConfirm"
+        value={form.passwordConfirm}
+        onChange={handleChange}
+      />
 
-        <div className='common-label'>이름</div>
-        <div className="nes-field common-input">
-          <input
-            type="text"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            className="nes-input common-input-box"
-          />
-        </div>
+      <Input
+        label="이름"
+        type="text"
+        name="name"
+        value={form.name}
+        onChange={handleChange}
+      />
 
-        <div className='common-label'>목장</div>
-        <div className="nes-field common-input">
-          <input
-            type="text"
-            name="group"
-            value={form.group}
-            onChange={handleChange}
-            className="nes-input common-input-box"
-          />
-        </div>
+      <Input
+        label="목장"
+        type="text"
+        name="group"
+        value={form.group}
+        onChange={handleChange}
+      />
 
-        <div className='common-label'>성별</div>
-        <div className="nes-select common-select">
-          <select
-            required
-            name="gender"
-            value={form.gender}
-            onChange={handleChange}
-            className="common-select-box"
-          >
-            <option value="" disabled hidden>Select...</option>
-            <option value="남">남</option>
-            <option value="여">여</option>
-          </select>
-        </div>
+      <Select
+        label="성별"
+        name="gender"
+        value={form.gender}
+        onChange={handleChange}
+        options={GENDER_OPTIONS}
+        required
+      />
 
-        <button type="button" className="nes-btn is-success common-button" onClick={handleSubmit}>
-          회원가입 완료
-        </button>
-        <button type="button" className="nes-btn common-button" onClick={() => navigate('/')}>
-          취소
-        </button>
-      </div>
-    </div>
+      <Button variant="success" onClick={handleSubmit}>
+        회원가입 완료
+      </Button>
+      <Button onClick={() => navigate(ROUTES.LOGIN)}>
+        취소
+      </Button>
+    </Layout>
   );
 };

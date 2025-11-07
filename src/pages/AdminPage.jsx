@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-
-const API_ENDPOINT_PORT = process.env.REACT_APP_API_ENDPOINT_PORT ?? "443";
-const API_ENDPOINT_PROTOCOL = process.env.REACT_APP_API_ENDPOINT_PROTOCOL ?? "https";
-const API_HOSTNAME = process.env.REACT_APP_API_HOSTNAME ?? window.location.hostname;
+import { authAPI } from '../services/apiService';
+import { Layout, Button } from '../components/common';
+import { ROUTES } from '../constants/routes';
 
 export const AdminPage = () => {
   const navigate = useNavigate();
 
   const [delta, setDelta] = useState();
-  const [isSubtract, setIsSubtract] = useState(false); // ✅ 차감 여부 상태
+  const [isSubtract, setIsSubtract] = useState(false);
 
-  const baseURL = `${API_ENDPOINT_PROTOCOL}://${API_HOSTNAME}:${API_ENDPOINT_PORT}`;
-
-  // ✅ 중복 호출 방지 플래그 & 최신 값 보관
+  // 중복 호출 방지 플래그 & 최신 값 보관
   const isProcessingRef = useRef(false);
   const deltaRef = useRef(delta);
   const isSubtractRef = useRef(isSubtract);
@@ -32,7 +28,7 @@ export const AdminPage = () => {
 
     scanner.render(
       async (decodedText) => {
-        if (isProcessingRef.current) return; // 이미 처리 중이면 무시
+        if (isProcessingRef.current) return;
 
         const cleanedText = decodedText.trim();
         if (!cleanedText.startsWith("{") || !cleanedText.endsWith("}")) {
@@ -51,19 +47,17 @@ export const AdminPage = () => {
             return;
           }
 
-          // ✅ 차감 체크 시 음수로 변환
+          // 차감 체크 시 음수로 변환
           if (isSubtractRef.current) {
             pointValue = -Math.abs(pointValue);
           }
 
           isProcessingRef.current = true;
 
-          await axios.put(`${baseURL}/auth/user/${userId}`, {
-            point: pointValue,
-          });
+          await authAPI.updateUser(userId, { point: pointValue });
 
           await scanner.clear().catch(() => {});
-          window.location.replace('/admin/21232f297a57a5a743894a0e4a801fc3');
+          window.location.replace(ROUTES.ADMIN);
         } catch (err) {
           console.error("QR 처리 오류:", err);
           isProcessingRef.current = false;
@@ -77,30 +71,33 @@ export const AdminPage = () => {
   }, []);
 
   return (
-    <div className="App">
-      <div className="App-body">
-        <div className='common-label'>포인트</div>
-        <div className="nes-field">
+    <Layout>
+      <div className='common-label'>포인트</div>
+      <div className="nes-field">
+        <input
+          type="number"
+          name="number"
+          value={delta}
+          onChange={(e) => setDelta(parseInt(e.target.value, 10))}
+          className="nes-input common-input-box"
+        />
+        <label>
           <input
-            type="number"
-            name="number"
-            value={delta}
-            onChange={(e) => setDelta(parseInt(e.target.value, 10))}
-            className="nes-input common-input-box"
+            type="checkbox"
+            className="nes-checkbox"
+            checked={isSubtract}
+            onChange={(e) => setIsSubtract(e.target.checked)}
           />
-          <label>
-            <input
-              type="checkbox"
-              className="nes-checkbox"
-              checked={isSubtract}
-              onChange={(e) => setIsSubtract(e.target.checked)}
-            />
-            <span style={{ fontSize: 18}}>차감</span>
-          </label>
-        </div>
-        <div id="reader" style={{ width: '300px' }} />
-        <button className="nes-btn" onClick={() => navigate("/adminList/21232f297a57a5a743894a0e4a801fc3")} style={{ marginTop: 12, marginRight: 12 }}>사용자 정보 확인</button>
+          <span style={{ fontSize: 18}}>차감</span>
+        </label>
       </div>
-    </div>
+      <div id="reader" style={{ width: '300px' }} />
+      <Button
+        onClick={() => navigate(ROUTES.ADMIN_LIST)}
+        style={{ marginTop: 12, marginRight: 12 }}
+      >
+        사용자 정보 확인
+      </Button>
+    </Layout>
   );
 };
